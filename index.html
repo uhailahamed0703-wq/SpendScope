@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendScope – Smart Monthly Expense Analyzer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%235856D6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='30' cy='30' r='14' fill='none' stroke='white' stroke-width='3.5' opacity='0.95'/%3E%3Cpath d='M21 34 L27 28 L32 31 L39 22' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M40 40 L48 48' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo" aria-label="SpendScope Logo">
+          <svg class="logo-svg" viewBox="0 0 40 40" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="spendscope-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#007AFF" />
+                <stop offset="100%" stop-color="#5856D6" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="11" fill="url(#spendscope-grad)" />
+            <circle cx="18.5" cy="18.5" r="8.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" opacity="0.95" />
+            <path d="M13 21.5 L16.8 17.5 L20 19.5 L24 14" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M25 25 L30 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+          <div class="brand-text">
+            <span class="brand-name">SpendScope</span>
+            <span class="brand-tagline">Expense Analyzer</span>
+          </div>
+        </div>
+        <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <button class="nav-item active" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="add-expense">
+          <i data-lucide="plus-circle"></i>
+          <span>Add Expense</span>
+        </button>
+        <button class="nav-item" data-page="transactions">
+          <i data-lucide="list-ordered"></i>
+          <span>All Transactions</span>
+        </button>
+        <button class="nav-item" data-page="numerical-analysis">
+          <i data-lucide="sigma"></i>
+          <span>Numerical Analysis</span>
+        </button>
+        <button class="nav-item" data-page="spending-trends">
+          <i data-lucide="trending-up"></i>
+          <span>Spending Trends</span>
+        </button>
+        <button class="nav-item" data-page="monthly-reports">
+          <i data-lucide="file-bar-chart"></i>
+          <span>Monthly Reports</span>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="budget-mini-card" id="sidebarBudgetCard">
+          <div class="budget-mini-header">
+            <span>Monthly Budget</span>
+            <span id="sidebarBudgetPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="sidebarBudgetBar" style="width: 0%"></div>
+          </div>
+          <p class="budget-mini-sub" id="sidebarBudgetSub">Rs. 0 / Rs. 0</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrapper">
+      <!-- Top Navigation -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="current-date" id="currentDateDisplay"></p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search expenses, categories..." aria-label="Search expenses" />
+          </div>
+
+          <div class="topbar-actions">
+            <div class="dropdown-wrapper">
+              <button class="icon-btn" id="notificationBtn" aria-label="Notifications">
+                <i data-lucide="bell"></i>
+                <span class="notif-dot" id="notifDot"></span>
+              </button>
+              <div class="dropdown-menu" id="notificationMenu">
+                <div class="dropdown-header">
+                  <span>Budget &amp; Spending Alerts</span>
+                </div>
+                <div class="dropdown-body" id="notificationList"></div>
+              </div>
+            </div>
+
+            <div class="dropdown-wrapper">
+              <button class="profile-btn" id="profileBtn" aria-label="User profile">
+                <div class="avatar">UA</div>
+                <span class="profile-name">User</span>
+                <i data-lucide="chevron-down"></i>
+              </button>
+              <div class="dropdown-menu" id="profileMenu">
+                <div class="dropdown-header">
+                  <span>SpendScope Account</span>
+                </div>
+                <button class="dropdown-item" data-nav="settings">
+                  <i data-lucide="sliders"></i> Budget &amp; Income Settings
+                </button>
+                <button class="dropdown-item" data-nav="monthly-reports">
+                  <i data-lucide="printer"></i> Print Monthly Report
+                </button>
+                <button class="dropdown-item danger" id="resetDemoBtn">
+                  <i data-lucide="rotate-ccw"></i> Reset Sample Data
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Budget Warning Banner (shown dynamically when approaching/exceeding budget) -->
+      <div class="alert-banner hidden" id="budgetAlertBanner">
+        <i data-lucide="alert-triangle"></i>
+        <span id="budgetAlertText"></span>
+        <button class="alert-close" id="closeAlertBanner" aria-label="Dismiss alert">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Page Content Container -->
+      <main class="content-area" id="contentArea">
+        <!-- 1. DASHBOARD PAGE -->
+        <section class="page active" id="page-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="wallet"></i></div>
+              <div class="kpi-info">
+                <span class="kpi-label">Total Monthly Income</span>
+                <h2 class="kpi-value" id="kpiIncome">Rs. 0</h2>
+                <span class="kpi-sub">Configured in Settings</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon red"><i data-lucide="credit-card"></i></div>
+              <div class="kpi-info">
+                <span class="kpi-label">Total Monthly Expenses</span>
+                <h2 class="kpi-value" id="kpiExpenses">Rs. 0</h2>
+                <span class="kpi-sub" id="kpiExpensesSub">This month</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="piggy-bank"></i></div>
+              <div class="kpi-info">
+                <span class="kpi-label">Remaining Balance</span>
+                <h2 class="kpi-value" id="kpiBalance">Rs. 0</h2>
+                <span class="kpi-sub" id="kpiBalanceSub">Income minus expenses</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon purple"><i data-lucide="calendar-days"></i></div>
+              <div class="kpi-info">
+                <span class="kpi-label">Average Daily Expenses</span>
+                <h2 class="kpi-value" id="kpiDailyAvg">Rs. 0</h2>
+                <span class="kpi-sub" id="kpiDailyAvgSub">Per active day</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expense Overview Charts -->
+          <div class="section-header">
+            <h3>Expense Overview</h3>
+            <div class="section-actions">
+              <label for="dashboardMonthSelect" class="sr-only">Select Month</label>
+              <select id="dashboardMonthSelect" class="select-control"></select>
+            </div>
+          </div>
+
+          <div class="charts-grid-3">
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>Daily Expense Trend</h4>
+                <span class="badge">Line</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="dashDailyChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>Monthly Expenses</h4>
+                <span class="badge">Bar</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="dashMonthlyChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>Category Breakdown</h4>
+                <span class="badge">Doughnut</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="dashCategoryChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Recent Transactions & Spending Insights -->
+          <div class="dashboard-bottom-grid">
+            <div class="card">
+              <div class="card-header">
+                <h4>Recent Transactions</h4>
+                <button class="text-btn" data-nav="transactions">View All</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Category</th>
+                      <th>Payment Method</th>
+                      <th class="text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentTransactionsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h4>Spending Insights</h4>
+                <span class="badge blue">Live</span>
+              </div>
+              <div class="insights-list" id="dashboardInsightsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ADD EXPENSE PAGE -->
+        <section class="page" id="page-add-expense">
+          <div class="form-page-container">
+            <div class="card form-card">
+              <div class="card-header">
+                <div>
+                  <h3 id="expenseFormTitle">Add New Expense</h3>
+                  <p class="card-subtitle">Record a daily transaction to update your dashboard and numerical analysis.</p>
+                </div>
+              </div>
+              <form id="expenseForm" novalidate>
+                <input type="hidden" id="editingExpenseId" value="" />
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="expTitle">Expense Title <span class="req">*</span></label>
+                    <input type="text" id="expTitle" placeholder="e.g., Grocery Shopping" required />
+                    <span class="error-msg" id="errTitle"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="expAmount">Amount (Rs.) <span class="req">*</span></label>
+                    <input type="number" id="expAmount" placeholder="e.g., 500" min="1" step="any" required />
+                    <span class="error-msg" id="errAmount"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="expDate">Date <span class="req">*</span></label>
+                    <input type="date" id="expDate" required />
+                    <span class="error-msg" id="errDate"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="expCategory">Category <span class="req">*</span></label>
+                    <select id="expCategory" required>
+                      <option value="">Select category</option>
+                      <option value="Food">Food</option>
+                      <option value="Transport">Transport</option>
+                      <option value="Education">Education</option>
+                      <option value="Shopping">Shopping</option>
+                      <option value="Entertainment">Entertainment</option>
+                      <option value="Bills">Bills</option>
+                      <option value="Health">Health</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <span class="error-msg" id="errCategory"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="expPayment">Payment Method <span class="req">*</span></label>
+                    <select id="expPayment" required>
+                      <option value="">Select method</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Credit Card">Credit Card</option>
+                      <option value="Debit Card">Debit Card</option>
+                      <option value="UPI / Online">UPI / Online</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                    <span class="error-msg" id="errPayment"></span>
+                  </div>
+
+                  <div class="form-group full-width">
+                    <label for="expDescription">Description</label>
+                    <textarea id="expDescription" rows="3" placeholder="Optional notes about this expense..."></textarea>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-secondary" id="cancelExpenseBtn">Cancel</button>
+                  <button type="submit" class="btn btn-primary" id="submitExpenseBtn">
+                    <i data-lucide="check"></i> Add Expense
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ALL TRANSACTIONS PAGE -->
+        <section class="page" id="page-transactions">
+          <div class="card">
+            <div class="card-header wrap-header">
+              <div>
+                <h3>All Transactions</h3>
+                <p class="card-subtitle">Filter, edit, or delete your recorded expenses.</p>
+              </div>
+              <div class="filters-bar">
+                <select id="txMonthFilter" class="select-control"></select>
+                <select id="txCategoryFilter" class="select-control">
+                  <option value="All">All Categories</option>
+                  <option value="Food">Food</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Education">Education</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Health">Health</option>
+                  <option value="Other">Other</option>
+                </select>
+                <button class="btn btn-primary" data-nav="add-expense">
+                  <i data-lucide="plus"></i> Add Expense
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Title &amp; Description</th>
+                    <th>Category</th>
+                    <th>Payment Method</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="allTransactionsBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state hidden" id="txEmptyState">
+              <i data-lucide="inbox"></i>
+              <h4>No transactions found</h4>
+              <p>Try changing your filters or add a new expense.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. NUMERICAL ANALYSIS PAGE -->
+        <section class="page" id="page-numerical-analysis">
+          <div class="analysis-hero card">
+            <div class="analysis-hero-text">
+              <span class="badge blue">Core Feature</span>
+              <h3>Numerical Differentiation of Cumulative Expenses</h3>
+              <p>
+                Numerical differentiation estimates how fast your spending is changing (<strong>first derivative, f'(x)</strong> in Rs./day)
+                and whether your spending pace is speeding up or slowing down (<strong>second derivative, f''(x)</strong> in Rs./day²)
+                using daily cumulative expense data <strong>f(x)</strong>.
+              </p>
+            </div>
+            <div class="analysis-controls">
+              <div class="control-group">
+                <label for="numDataSource">Data Source</label>
+                <select id="numDataSource" class="select-control">
+                  <option value="actual">Actual Monthly Transactions</option>
+                  <option value="example">5-Day Sample Example (Rs. 500 → 1,900)</option>
+                </select>
+              </div>
+              <div class="control-group" id="numMonthGroup">
+                <label for="numMonthSelect">Month</label>
+                <select id="numMonthSelect" class="select-control"></select>
+              </div>
+              <div class="control-group">
+                <label for="numPointSelect">Select Day (x)</label>
+                <select id="numPointSelect" class="select-control"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cumulative Data Table -->
+          <div class="card">
+            <div class="card-header">
+              <h4>Daily Cumulative Expense Data f(x)</h4>
+              <span class="badge" id="numStepBadge">Step size h = 1 day</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table compact">
+                <thead>
+                  <tr id="numTableHead"></tr>
+                </thead>
+                <tbody>
+                  <tr id="numTableDaily"></tr>
+                  <tr id="numTableCum"></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 4 Derivative Method Cards -->
+          <div class="math-grid" id="mathCardsGrid"></div>
+        </section>
+
+        <!-- 5. SPENDING TRENDS PAGE -->
+        <section class="page" id="page-spending-trends">
+          <div class="section-header">
+            <div>
+              <h3>Spending Trends &amp; Rate of Change</h3>
+              <p class="card-subtitle">Visualizing daily spending, cumulative totals, velocity f'(x), and acceleration f''(x).</p>
+            </div>
+            <select id="trendsMonthSelect" class="select-control"></select>
+          </div>
+
+          <div class="charts-grid-2">
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>Daily Spending Trend</h4>
+                <span class="badge">Rs./day</span>
+              </div>
+              <div class="chart-container tall">
+                <canvas id="trendDailyChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>Cumulative Expense f(x)</h4>
+                <span class="badge">Rs.</span>
+              </div>
+              <div class="chart-container tall">
+                <canvas id="trendCumulativeChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>First Derivative f'(x) – Spending Velocity</h4>
+                <span class="badge blue">Rs./day</span>
+              </div>
+              <div class="chart-container tall">
+                <canvas id="trendFirstDerivChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h4>Second Derivative f''(x) – Acceleration</h4>
+                <span class="badge purple">Rs./day²</span>
+              </div>
+              <div class="chart-container tall">
+                <canvas id="trendSecondDerivChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-bottom-grid">
+            <div class="card">
+              <div class="card-header">
+                <h4>Highest Spending Days</h4>
+              </div>
+              <div id="highestSpendingDaysList" class="insights-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h4>Spending Acceleration Insights</h4>
+              </div>
+              <div id="accelerationInsightsList" class="insights-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MONTHLY REPORTS PAGE -->
+        <section class="page" id="page-monthly-reports">
+          <div class="section-header no-print">
+            <div>
+              <h3>Monthly Financial &amp; Numerical Report</h3>
+              <p class="card-subtitle">Select a month to view or print a complete summary.</p>
+            </div>
+            <div class="filters-bar">
+              <select id="reportMonthSelect" class="select-control"></select>
+              <button class="btn btn-primary" id="printReportBtn">
+                <i data-lucide="printer"></i> Print Report
+              </button>
+            </div>
+          </div>
+
+          <div class="report-sheet card" id="reportSheet">
+            <div class="report-header">
+              <div>
+                <h2>SpendScope Monthly Report</h2>
+                <p id="reportMonthTitle" class="card-subtitle"></p>
+              </div>
+              <div class="report-meta">
+                <span>Generated on <strong id="reportGeneratedDate"></strong></span>
+              </div>
+            </div>
+
+            <div class="kpi-grid report-kpis">
+              <div class="report-stat">
+                <span>Total Income</span>
+                <strong id="repIncome">Rs. 0</strong>
+              </div>
+              <div class="report-stat">
+                <span>Total Expenses</span>
+                <strong id="repExpenses">Rs. 0</strong>
+              </div>
+              <div class="report-stat">
+                <span>Remaining Balance</span>
+                <strong id="repBalance">Rs. 0</strong>
+              </div>
+              <div class="report-stat">
+                <span>Daily Average</span>
+                <strong id="repDailyAvg">Rs. 0</strong>
+              </div>
+            </div>
+
+            <div class="report-two-col">
+              <div>
+                <h4>Category-Wise Expenses</h4>
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th class="text-right">Spent</th>
+                      <th class="text-right">Budget</th>
+                      <th class="text-right">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody id="repCategoryBody"></tbody>
+                </table>
+              </div>
+              <div>
+                <h4>Spending Trend &amp; Numerical Summary</h4>
+                <div id="repNumericalSummary" class="insights-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS & BUDGET MANAGEMENT PAGE -->
+        <section class="page" id="page-settings">
+          <div class="settings-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Income &amp; Monthly Budget</h3>
+                  <p class="card-subtitle">Set your monthly income and overall spending limit.</p>
+                </div>
+              </div>
+              <form id="generalSettingsForm">
+                <div class="form-group">
+                  <label for="setMonthlyIncome">Monthly Income (Rs.)</label>
+                  <input type="number" id="setMonthlyIncome" min="0" step="any" required />
+                </div>
+                <div class="form-group">
+                  <label for="setMonthlyBudget">Overall Monthly Budget (Rs.)</label>
+                  <input type="number" id="setMonthlyBudget" min="0" step="any" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Income &amp; Budget</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Category-Wise Budgets</h3>
+                  <p class="card-subtitle">Track limits per category and receive alerts when approaching 80% or exceeding 100%.</p>
+                </div>
+              </div>
+              <form id="categoryBudgetsForm">
+                <div class="category-budget-list" id="categoryBudgetInputs"></div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save Category Budgets</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/math.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
